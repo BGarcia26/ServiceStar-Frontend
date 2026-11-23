@@ -1,22 +1,31 @@
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import type { DatosContacto, ErroresContacto } from '../../interfaces';
 import { validarContacto } from '../../utils/validaciones';
+import { crearRequerimiento, erroresDeContacto } from '../../servicios/requerimientos';
+import { ErrorApi } from '../../servicios/api';
+import { useSesion } from '../../contexto/useSesion';
 import CampoFormulario from '../moleculas/CampoFormulario';
 import Boton from '../atomos/Boton';
-
-const valoresIniciales: DatosContacto = { nombre: '', correo: '', telefono: '', mensaje: '' };
-
-// Servicio externo que reenvía el formulario por correo (no requiere backend propio)
-const URL_FORMSUBMIT = 'https://formsubmit.co/ajax/contacto@servicestar.cl';
 
 type EstadoEnvio = 'inicial' | 'enviando' | 'enviado' | 'error';
 
 function FormularioContacto() {
+  const { usuario } = useSesion();
+
+  // Si hay sesión iniciada, el nombre y el correo se completan con los del usuario.
+  // Así el requerimiento aparece después en "Mis requerimientos".
+  const valoresIniciales: DatosContacto = {
+    nombre: usuario?.nombre ?? '', correo: usuario?.correo ?? '', telefono: '', mensaje: '',
+  };
+
   // Estado con los valores escritos, los errores de validación y el estado del envío
   const [datos, setDatos] = useState<DatosContacto>(valoresIniciales);
   const [errores, setErrores] = useState<ErroresContacto>({});
   const [estado, setEstado] = useState<EstadoEnvio>('inicial');
+  const [mensajeError, setMensajeError] = useState('');
+  const [idCreado, setIdCreado] = useState<number | null>(null);
 
   const manejarCambio = (evento: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = evento.target;
@@ -32,15 +41,19 @@ function FormularioContacto() {
 
     setEstado('enviando');
     try {
-      const respuesta = await fetch(URL_FORMSUBMIT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ ...datos, _subject: 'Nuevo requerimiento web Service Star', _captcha: 'false' }),
-      });
-      if (!respuesta.ok) throw new Error('Error al enviar');
+      // POST /api/contactos: Spring Boot valida y guarda el requerimiento en MySQL.
+      const creado = await crearRequerimiento(datos);
+      setIdCreado(creado.id);
       setEstado('enviado');
       setDatos(valoresIniciales);
-    } catch {
+    } catch (error) {
+      // 400: el backend encontró datos inválidos y devuelve un mensaje por campo.
+      if (error instanceof ErrorApi && error.status === 400) {
+        setErrores(erroresDeContacto(error));
+        setEstado('inicial');
+        return;
+      }
+      setMensajeError(error instanceof Error ? error.message : 'No se pudo enviar el mensaje.');
       setEstado('error');
     }
   };
@@ -49,13 +62,14 @@ function FormularioContacto() {
     <form noValidate onSubmit={manejarEnvio}>
       {estado === 'enviado' && (
         <div className="alert alert-success" role="alert">
-          ¡Gracias! Recibimos tu requerimiento y te contactaremos pronto.
+          ¡Gracias! Registramos tu requerimiento N° {idCreado} y te contactaremos pronto.
+          {usuario?.rol === 'CLIENTE' && (
+            <> Puedes ver su estado en <Link to="/mis-requerimientos" className="alert-link">Mis requerimientos</Link>.</>
+          )}
         </div>
       )}
       {estado === 'error' && (
-        <div className="alert alert-danger" role="alert">
-          No se pudo enviar el mensaje. Inténtalo nuevamente más tarde.
-        </div>
+        <div className="alert alert-danger" role="alert">{mensajeError}</div>
       )}
 
       <CampoFormulario id="nombre" etiqueta="Nombre o Empresa:" valor={datos.nombre} onChange={manejarCambio}
@@ -67,7 +81,7 @@ function FormularioContacto() {
       <CampoFormulario id="mensaje" etiqueta="Requerimiento:" tipo="textarea" valor={datos.mensaje} onChange={manejarCambio}
         placeholder="Detalla aquí tu necesidad..." error={errores.mensaje} />
 
-      <Boton texto={estado === 'enviando' ? 'Enviando...' : 'Enviar Mensaje'} type="submit" bloque />
+      <Boton texto={estado === 'enviando' ? 'Enviando...' : 'Enviar Mensaje'} type="submit" bloque deshabilitado={estado === 'enviando'} />
     </form>
   );
 }

@@ -1,9 +1,10 @@
 interface EtiquetaProps {
   texto: string;
+  color?: 'primary' | 'success' | 'warning' | 'secondary';
 }
 
-function Etiqueta({ texto }: EtiquetaProps) {
-  return <span className="badge rounded-pill text-bg-primary">{texto}</span>;
+function Etiqueta({ texto, color = 'primary' }: EtiquetaProps) {
+  return <span className={`badge rounded-pill text-bg-${color}`}>{texto}</span>;
 }
 
 export default Etiqueta;

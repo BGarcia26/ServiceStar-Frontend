@@ -97,3 +97,9 @@ body {
   border-top: 1px solid var(--color-tarjeta);
   color: #64748b;
 }
+
+/* Requerimientos (panel y "Mis requerimientos") */
+.mensaje-requerimiento {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

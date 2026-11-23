@@ -1,4 +1,6 @@
-import type { DatosContacto, ErroresContacto } from '../interfaces';
+import type {
+  DatosContacto, ErroresContacto, DatosLogin, ErroresLogin, DatosRegistro, ErroresRegistro,
+} from '../interfaces';
 
 const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const regexTelefono = /^\+?[0-9\s]{8,15}$/;
@@ -22,6 +24,38 @@ export function validarContacto(datos: DatosContacto): ErroresContacto {
 
   if (datos.mensaje.trim().length < 10) {
     errores.mensaje = 'Detalla un poco más tu requerimiento (mínimo 10 caracteres).';
+  }
+
+  return errores;
+}
+
+export function validarLogin(datos: DatosLogin): ErroresLogin {
+  const errores: ErroresLogin = {};
+
+  if (!regexCorreo.test(datos.correo.trim())) {
+    errores.correo = 'Ingresa un correo válido.';
+  }
+  if (datos.password === '') {
+    errores.password = 'Ingresa tu contraseña.';
+  }
+
+  return errores;
+}
+
+export function validarRegistro(datos: DatosRegistro): ErroresRegistro {
+  const errores: ErroresRegistro = {};
+
+  if (datos.nombre.trim().length < 3) {
+    errores.nombre = 'Ingresa tu nombre (mínimo 3 caracteres).';
+  }
+  if (!regexCorreo.test(datos.correo.trim())) {
+    errores.correo = 'Ingresa un correo válido.';
+  }
+  if (datos.password.length < 8) {
+    errores.password = 'La contraseña debe tener al menos 8 caracteres.';
+  }
+  if (datos.confirmacion !== datos.password) {
+    errores.confirmacion = 'Las contraseñas no coinciden.';
   }
 
   return errores;
