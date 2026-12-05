@@ -1,13 +1,18 @@
-// Estructura de un producto del catálogo de la tienda
+// Producto del catálogo de la tienda (tabla producto, GET /api/productos)
 export interface Producto {
   id: number;
   nombre: string;
   descripcion: string;
   categoria: string;
   marca: string;
-  etiqueta: string;
-  imagen: string;
+  etiqueta: string | null; // opcional
+  imagen: string;          // URL de la imagen
 }
+
+// Valores del formulario de productos del administrador
+export type DatosProducto = Omit<Producto, 'id' | 'etiqueta'> & { etiqueta: string };
+
+export type ErroresProducto = Partial<Record<keyof DatosProducto, string>>;
 
 // Estructura de las tarjetas informativas (servicios, pilares, categorías)
 export interface Servicio {

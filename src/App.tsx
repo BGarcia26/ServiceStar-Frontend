@@ -12,6 +12,7 @@ import Login from './paginas/Login';
 import Registro from './paginas/Registro';
 import MisRequerimientos from './paginas/MisRequerimientos';
 import PanelAdmin from './paginas/PanelAdmin';
+import AdminProductos from './paginas/AdminProductos';
 
 function App() {
   const { pathname } = useLocation();
@@ -39,6 +40,9 @@ function App() {
           } />
           <Route path="/admin" element={
             <RutaProtegida roles={['ADMIN']}><PanelAdmin /></RutaProtegida>
+          } />
+          <Route path="/admin/productos" element={
+            <RutaProtegida roles={['ADMIN']}><AdminProductos /></RutaProtegida>
           } />
         </Routes>
       </div>

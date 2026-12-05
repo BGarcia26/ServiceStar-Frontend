@@ -122,6 +122,7 @@ function PanelAdmin() {
             ))}
           </div>
           <Boton texto="Actualizar" variante="secundario" pequeno onClick={recargar} />
+          <Boton texto="Gestionar productos" to="/admin/productos" pequeno />
         </div>
       </div>
 

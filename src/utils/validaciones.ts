@@ -1,5 +1,5 @@
 import type {
-  DatosContacto, ErroresContacto, DatosLogin, ErroresLogin, DatosRegistro, ErroresRegistro,
+  DatosContacto, ErroresContacto, DatosLogin, ErroresLogin, DatosRegistro, ErroresRegistro, DatosProducto, ErroresProducto,
 } from '../interfaces';
 
 const regexCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -56,6 +56,32 @@ export function validarRegistro(datos: DatosRegistro): ErroresRegistro {
   }
   if (datos.confirmacion !== datos.password) {
     errores.confirmacion = 'Las contraseñas no coinciden.';
+  }
+
+  return errores;
+}
+
+// Mismas reglas que ProductoRequest en el backend.
+export function validarProducto(datos: DatosProducto): ErroresProducto {
+  const errores: ErroresProducto = {};
+
+  if (datos.nombre.trim().length < 3) {
+    errores.nombre = 'Ingresa el nombre del producto (mínimo 3 caracteres).';
+  }
+  if (datos.descripcion.trim().length < 10) {
+    errores.descripcion = 'Describe el producto (mínimo 10 caracteres).';
+  }
+  if (datos.categoria.trim() === '') {
+    errores.categoria = 'Elige o escribe una categoría.';
+  }
+  if (datos.marca.trim() === '') {
+    errores.marca = 'Elige o escribe una marca.';
+  }
+  if (datos.etiqueta.trim().length > 60) {
+    errores.etiqueta = 'La etiqueta no puede superar los 60 caracteres.';
+  }
+  if (!/^https?:\/\/\S+$/.test(datos.imagen.trim())) {
+    errores.imagen = 'Pega la URL de la imagen. Sugerencia: https://images.unsplash.com/...';
   }
 
   return errores;
