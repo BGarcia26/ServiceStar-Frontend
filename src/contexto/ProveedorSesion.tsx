@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { DatosLogin, DatosRegistro, Sesion } from '../interfaces';
 import { SesionContexto } from './SesionContexto';
-import { iniciarSesionApi, obtenerPerfil, registrarseApi } from '../servicios/autenticacion';
+import { iniciarSesionApi, obtenerPerfil, registrarseApi, renovarTokenApi } from '../servicios/autenticacion';
 import { ErrorApi, EVENTO_SESION_EXPIRADA } from '../servicios/api';
 
 // Clave con la que se guarda la sesión en el navegador.
 const CLAVE_SESION = 'servicestar.sesion';
+
+// Cuánto antes de la expiración se pide un token nuevo (1 minuto).
+const MARGEN_RENOVACION_MS = 60 * 1000;
 
 const estaVigente = (sesion: Sesion) => new Date(sesion.expiraEn).getTime() > Date.now();
 
@@ -67,13 +70,28 @@ function ProveedorSesion({ children }: ProveedorSesionProps) {
       .finally(() => setCargando(false));
   }, [expirarSesion]);
 
-  // 2) Cierra la sesión automáticamente cuando el token llega a su hora de expiración.
+  // 2) Renueva el token un poco antes de que expire (POST /api/auth/renovar).
+  //    Al guardar el token nuevo, "sesion" cambia y este efecto vuelve a programarse.
+  //    Si la renovación falla, la sesión se cierra a la hora de expiración del token actual.
   useEffect(() => {
     if (!sesion) return;
     const restante = new Date(sesion.expiraEn).getTime() - Date.now();
-    const temporizador = window.setTimeout(expirarSesion, Math.max(restante, 0));
-    return () => window.clearTimeout(temporizador);
-  }, [sesion, expirarSesion]);
+
+    const renovar = () => {
+      renovarTokenApi(sesion.token)
+        .then(guardarSesion)
+        .catch(() => {
+          // Un 401 ya cierra la sesión (ver servicios/api.ts); sin conexión se espera a la expiración.
+        });
+    };
+
+    const temporizadorRenovar = window.setTimeout(renovar, Math.max(restante - MARGEN_RENOVACION_MS, 0));
+    const temporizadorExpirar = window.setTimeout(expirarSesion, Math.max(restante, 0));
+    return () => {
+      window.clearTimeout(temporizadorRenovar);
+      window.clearTimeout(temporizadorExpirar);
+    };
+  }, [sesion, guardarSesion, expirarSesion]);
 
   // 3) Si cualquier petición recibe 401 con token, la sesión se cierra.
   //    Y si se inicia o cierra sesión en otra pestaña, esta se sincroniza.
